@@ -1,0 +1,742 @@
+[
+  {
+    "code": "АФ_Г-ГПИб26о-1",
+    "direction": "Геология",
+    "profile": "Геология и полезные ископаемые Арктической зоны РФ",
+    "course": 1,
+    "form": "Очная",
+    "classes": "WoKK77K56xZTkir",
+    "exams": "bfxokDzXYSYCzqQ"
+  },
+  {
+    "code": "АФ_Г-ГПИб25о-1",
+    "direction": "Геология",
+    "profile": "Геология и полезные ископаемые АЗРФ",
+    "course": 2,
+    "form": "Очная",
+    "classes": "WoKK77K56xZTkir",
+    "exams": "bfxokDzXYSYCzqQ"
+  },
+  {
+    "code": "4БГиПИАШ_АФ",
+    "direction": "Геология",
+    "profile": "Геология и полезные ископаемые Арктического шельфа",
+    "course": 4,
+    "form": "Очная",
+    "classes": "WoKK77K56xZTkir",
+    "exams": "bfxokDzXYSYCzqQ"
+  },
+  {
+    "code": "АФ_ГД-ОПИс26о-1",
+    "direction": "Горное дело",
+    "profile": "Обогащение полезных ископаемых",
+    "course": 1,
+    "form": "Очная",
+    "classes": "LpATyrMdLqKCaye",
+    "exams": "BBbiG4cLKCz2raM"
+  },
+  {
+    "code": "АФ_ГД-ПРРМс26о-1",
+    "direction": "Горное дело",
+    "profile": "Подземная разработка рудных месторождений",
+    "course": 1,
+    "form": "Очная",
+    "classes": "LpATyrMdLqKCaye",
+    "exams": "BBbiG4cLKCz2raM"
+  },
+  {
+    "code": "АФ_ГД-МДс26о-1",
+    "direction": "Горное дело",
+    "profile": "Маркшейдерское дело",
+    "course": 1,
+    "form": "Очная",
+    "classes": "LpATyrMdLqKCaye",
+    "exams": "BBbiG4cLKCz2raM"
+  },
+  {
+    "code": "АФ_ГД-ПРРМс25о-1",
+    "direction": "Горное дело",
+    "profile": "Подземная разработка рудных месторождений",
+    "course": 2,
+    "form": "Очная",
+    "classes": "LpATyrMdLqKCaye",
+    "exams": "BBbiG4cLKCz2raM"
+  },
+  {
+    "code": "АФ_ГД-СГППСс25о-1",
+    "direction": "Горное дело",
+    "profile": "Строительство горных предприятий и подземных сооружений",
+    "course": 2,
+    "form": "Очная",
+    "classes": "LpATyrMdLqKCaye",
+    "exams": "BBbiG4cLKCz2raM"
+  },
+  {
+    "code": "АФ_ГД-МДс25о-1",
+    "direction": "Горное дело",
+    "profile": "Маркшейдерское дело",
+    "course": 2,
+    "form": "Очная",
+    "classes": "LpATyrMdLqKCaye",
+    "exams": "BBbiG4cLKCz2raM"
+  },
+  {
+    "code": "АФ_ГД-ОПИс24о-1",
+    "direction": "Горное дело",
+    "profile": "Обогащение полезных ископаемых",
+    "course": 3,
+    "form": "Очная",
+    "classes": "LpATyrMdLqKCaye",
+    "exams": "BBbiG4cLKCz2raM"
+  },
+  {
+    "code": "АФ_ГД-ПРРМс24о-1",
+    "direction": "Горное дело",
+    "profile": "Подземная разработка рудных месторождений",
+    "course": 3,
+    "form": "Очная",
+    "classes": "LpATyrMdLqKCaye",
+    "exams": "BBbiG4cLKCz2raM"
+  },
+  {
+    "code": "4СГД-ОПИ(у4и6)АФ",
+    "direction": "Горное дело",
+    "profile": "Обогащение полезных ископаемых",
+    "course": 4,
+    "form": "Очная",
+    "classes": "LpATyrMdLqKCaye",
+    "exams": "BBbiG4cLKCz2raM"
+  },
+  {
+    "code": "4СГД-ГМиО_АФ",
+    "direction": "Горное дело",
+    "profile": "Горные машины и оборудование",
+    "course": 4,
+    "form": "Очная",
+    "classes": "LpATyrMdLqKCaye",
+    "exams": "BBbiG4cLKCz2raM"
+  },
+  {
+    "code": "4СГД-ПРРМ_АФ",
+    "direction": "Горное дело",
+    "profile": "Подземная разработка рудных месторождений",
+    "course": 4,
+    "form": "Очная",
+    "classes": "LpATyrMdLqKCaye",
+    "exams": "BBbiG4cLKCz2raM"
+  },
+  {
+    "code": "5СГД-ОПИ_АФ",
+    "direction": "Горное дело",
+    "profile": "Обогащение полезных ископаемых",
+    "course": 5,
+    "form": "Очная",
+    "classes": "LpATyrMdLqKCaye",
+    "exams": "BBbiG4cLKCz2raM"
+  },
+  {
+    "code": "5СГД-ГМиО_АФ",
+    "direction": "Горное дело",
+    "profile": "Горные машины и оборудование",
+    "course": 5,
+    "form": "Очная",
+    "classes": "LpATyrMdLqKCaye",
+    "exams": "BBbiG4cLKCz2raM"
+  },
+  {
+    "code": "АФ_ГД-ПРРМс26з-1",
+    "direction": "Горное дело",
+    "profile": "Подземная разработка рудных месторождений",
+    "course": 1,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "АФ_ГД-ОПИс26з-1",
+    "direction": "Горное дело",
+    "profile": "Обогащение полезных ископаемых",
+    "course": 1,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "АФ_ГД-ГМОс26з-1",
+    "direction": "Горное дело",
+    "profile": "Горные машины и оборудование",
+    "course": 1,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "АФ_ГД-ГМОс25з-1уи",
+    "direction": "Горное дело",
+    "profile": "Горные машины и оборудование",
+    "course": 2,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "АФ_ГД-ОПИс25з-1уи",
+    "direction": "Горное дело",
+    "profile": "Обогащение полезных ископаемых",
+    "course": 2,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "АФ_ГД-ПРРМс25з-1уи",
+    "direction": "Горное дело",
+    "profile": "Подземная разработка рудных месторождений",
+    "course": 2,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "АФ_ГД-ГМОс24з-1уи",
+    "direction": "Горное дело",
+    "profile": "Горные машины и оборудование",
+    "course": 3,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "АФ_ГД-ОПИс24з-1уи",
+    "direction": "Горное дело",
+    "profile": "Обогащение полезных ископаемых",
+    "course": 3,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "АФ_ГД-ПРРМс24з-1уи",
+    "direction": "Горное дело",
+    "profile": "Подземная разработка рудных месторождений",
+    "course": 3,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "4СГД-ГМиО(зу5и2)АФ",
+    "direction": "Горное дело",
+    "profile": "Горные машины и оборудование",
+    "course": 4,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "4СГД-ОПИ(зу5и2)АФ",
+    "direction": "Горное дело",
+    "profile": "Обогащение полезных ископаемых",
+    "course": 4,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "4СГД-ПРРМ(зу5и2)АФ",
+    "direction": "Горное дело",
+    "profile": "Подземная разработка рудных месторождений",
+    "course": 4,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "5СГД-ПРРМ(зу5и2)АФ",
+    "direction": "Горное дело",
+    "profile": "Подземная разработка рудных месторождений",
+    "course": 5,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "5СГД-ОПИ(зу5и2)АФ",
+    "direction": "Горное дело",
+    "profile": "Обогащение полезных ископаемых",
+    "course": 5,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "5СГД-ГМиО(зу5и2)АФ",
+    "direction": "Горное дело",
+    "profile": "Горные машины и оборудование",
+    "course": 5,
+    "form": "Заочная",
+    "classes": "a9JpkxZyZQpn3S6"
+  },
+  {
+    "code": "АФ_ИСТ-ПАКб26о-1",
+    "direction": "Информационные системы и технологии",
+    "profile": "Программно-аппаратные комплексы",
+    "course": 1,
+    "form": "Очная",
+    "classes": "t49B95MXEanbYpY",
+    "exams": "skqmNxXcxMmDmgP"
+  },
+  {
+    "code": "АФ_ИСТ-ПАКб25о-1",
+    "direction": "Информационные системы и технологии",
+    "profile": "Программно-аппаратные комплексы",
+    "course": 2,
+    "form": "Очная",
+    "classes": "t49B95MXEanbYpY",
+    "exams": "skqmNxXcxMmDmgP"
+  },
+  {
+    "code": "АФ_ИСТ-ПАКб24о-1",
+    "direction": "Информационные системы и технологии",
+    "profile": "Программно-аппаратные комплексы",
+    "course": 3,
+    "form": "Очная",
+    "classes": "t49B95MXEanbYpY",
+    "exams": "skqmNxXcxMmDmgP"
+  },
+  {
+    "code": "4БИСиТ-ПАК_АФ",
+    "direction": "Информационные системы и технологии",
+    "profile": "Программно-аппаратные комплексы",
+    "course": 4,
+    "form": "Очная",
+    "classes": "t49B95MXEanbYpY",
+    "exams": "skqmNxXcxMmDmgP"
+  },
+  {
+    "code": "АФ_ИСТ-ПАКб26з-1",
+    "direction": "Информационные системы и технологии",
+    "profile": "Программно-аппаратные комплексы",
+    "course": 1,
+    "form": "Заочная",
+    "classes": "4E6LCNc9KTbkmA8"
+  },
+  {
+    "code": "АФ_ИСТ-ПАКб25з-1уи",
+    "direction": "Информационные системы и технологии",
+    "profile": "Программно-аппаратные комплексы",
+    "course": 2,
+    "form": "Заочная",
+    "classes": "4E6LCNc9KTbkmA8"
+  },
+  {
+    "code": "АФ_ИСТ-ПАКб24з-1уи",
+    "direction": "Информационные системы и технологии",
+    "profile": "Программно-аппаратные комплексы",
+    "course": 3,
+    "form": "Заочная",
+    "classes": "4E6LCNc9KTbkmA8"
+  },
+  {
+    "code": "4БИСиТ(зу3и8)АФ",
+    "direction": "Информационные системы и технологии",
+    "profile": "Программно-аппаратные комплексы",
+    "course": 4,
+    "form": "Заочная",
+    "classes": "4E6LCNc9KTbkmA8"
+  },
+  {
+    "code": "АФ_ТФ-ТМФм26о-1",
+    "direction": "Техническая физика",
+    "profile": "Теплофизика и молекулярная физика (магистратура)",
+    "course": 1,
+    "form": "Очная",
+    "classes": "7mLbDDtp3WtBr6i",
+    "exams": "YiHDyqFdAZG2tnJ"
+  },
+  {
+    "code": "АФ_АТПП-АТПППб26о-1",
+    "direction": "Автоматизация технологических процессов и производств",
+    "profile": "Автоматизация технологических процессов промышленных предприятий",
+    "course": 1,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "АФ_Х-ХТАСб26о-1",
+    "direction": "Химия",
+    "profile": "Химические технологии и аналитическое сопровождение производственных процессов",
+    "course": 1,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "АФ_Б-Бб26о-1",
+    "direction": "Биология",
+    "profile": "Биофизика",
+    "course": 1,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "АФ_ЭЛ-ВЭЭб26о-1",
+    "direction": "Электроэнергетика и электротехника",
+    "profile": "Высоковольтные электроэнергетика и электротехника",
+    "course": 1,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "АФ_ЯЭ-Тб26о-1",
+    "direction": "Ядерная энергетика и теплофизика",
+    "profile": "Теплофизика",
+    "course": 1,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "АФ_ТФ-ТМФм25о-1",
+    "direction": "Техническая физика",
+    "profile": "Теплофизика и молекулярная физика (магистратура)",
+    "course": 2,
+    "form": "Очная",
+    "classes": "7mLbDDtp3WtBr6i",
+    "exams": "YiHDyqFdAZG2tnJ"
+  },
+  {
+    "code": "АФ_ЭЛ-ВЭЭб25о-1",
+    "direction": "Электроэнергетика и электротехника",
+    "profile": "Высоковольтные электроэнергетика и электротехника",
+    "course": 2,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "АФ_ЭЛ-ЭАб25о-1",
+    "direction": "Электроэнергетика и электротехника",
+    "profile": "Электропривод и автоматика",
+    "course": 2,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "АФ_ЯЭ-Тб25о-1",
+    "direction": "Ядерная энергетика и теплофизика",
+    "profile": "Теплофизика",
+    "course": 2,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "АФ_Б-Бб25о-1",
+    "direction": "Биология",
+    "profile": "Биофизика",
+    "course": 2,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "АФ_ЯЭ-Тб24о-1",
+    "direction": "Ядерная энергетика и теплофизика",
+    "profile": "Теплофизика",
+    "course": 3,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "АФ_Б-Бб24о-1",
+    "direction": "Биология",
+    "profile": "Биофизика",
+    "course": 3,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "АФ_ЭЛ-ВЭЭб24о-1",
+    "direction": "Электроэнергетика и электротехника",
+    "profile": "Высоковольтные электроэнергетика и электротехника",
+    "course": 3,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "АФ_ЭЛ-ЭАб24о-1",
+    "direction": "Электроэнергетика и электротехника",
+    "profile": "Электропривод и автоматика",
+    "course": 3,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "4ББИО-Б_АФ",
+    "direction": "Биология",
+    "profile": "Биофизика",
+    "course": 4,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "4БАТПиП_АФ",
+    "direction": "Автоматизация технологических процессов и производств",
+    "profile": "Автоматизация технологических процессов промышленных предприятий",
+    "course": 4,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "4БЭЭ-ВЭЭ_АФ",
+    "direction": "Электроэнергетика и электротехника",
+    "profile": "Высоковольтные электроэнергетика и электротехника",
+    "course": 4,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "4БЯЭ-Т_АФ",
+    "direction": "Ядерная энергетика и теплофизика",
+    "profile": "Теплофизика",
+    "course": 4,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "Хб23о-1",
+    "direction": "Химия",
+    "profile": "Неорганическая химия и химия координационных соединений",
+    "course": 4,
+    "form": "Очная",
+    "classes": "mLDpgw6YeKLrccC",
+    "exams": "YmrWPgF7TPE7fsW"
+  },
+  {
+    "code": "АФ_М-МЦМб26з-1",
+    "direction": "Металлургия",
+    "profile": "Металлургия цветных металлов",
+    "course": 1,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "АФ_ЭЛ-ВЭЭб26з-1",
+    "direction": "Электроэнергетика и электротехника",
+    "profile": "Высоковольтные электроэнергетика и электротехника",
+    "course": 1,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "АФ_ЭЛ-ЭАб26з-1",
+    "direction": "Электроэнергетика и электротехника",
+    "profile": "Электропривод и автоматика",
+    "course": 1,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "АФ_ЯЭ-Тб26з-1",
+    "direction": "Ядерная энергетика и теплофизика",
+    "profile": "Теплофизика",
+    "course": 1,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "АФ_АТПП-АТПППб26-1",
+    "direction": "Автоматизация технологических процессов и производств",
+    "profile": "Автоматизация технологических процессов промышленных предприятий",
+    "course": 1,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "АФ_АТПП-АТПППб25з-1уи",
+    "direction": "Автоматизация технологических процессов и производств",
+    "profile": "Автоматизация технологических процессов промышленных предприятий",
+    "course": 2,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "АФ_ЭЛ-ЭАб25з-1уи",
+    "direction": "Электроэнергетика и электротехника",
+    "profile": "Электропривод и автоматика",
+    "course": 2,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "АФ_ЭЛ-ВЭЭб25з-1уи",
+    "direction": "Электроэнергетика и электротехника",
+    "profile": "Высоковольтные электроэнергетика и электротехника",
+    "course": 2,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "АФ_ЯЭ-Тб25з-1уи",
+    "direction": "Ядерная энергетика и теплофизика",
+    "profile": "Теплофизика",
+    "course": 2,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "АФ_М-МЦМб24з-1",
+    "direction": "Металлургия",
+    "profile": "Металлургия цветных металлов",
+    "course": 3,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "АФ_АТПП-АТПППб24з-1уи",
+    "direction": "Автоматизация технологических процессов и производств",
+    "profile": "Автоматизация технологических процессов промышленных предприятий",
+    "course": 3,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "АФ_ЭЛ-ЭАб24з-1уи",
+    "direction": "Электроэнергетика и электротехника",
+    "profile": "Электропривод и автоматика",
+    "course": 3,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "АФ_ЭЛ-ВЭЭб24з-1уи",
+    "direction": "Электроэнергетика и электротехника",
+    "profile": "Высоковольтные электроэнергетика и электротехника",
+    "course": 3,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "АФ_ЯЭ-Тб24з-1уи",
+    "direction": "Ядерная энергетика и теплофизика",
+    "profile": "Теплофизика",
+    "course": 3,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "4БЭЭ-ВЭЭ(зу3и8)АФ",
+    "direction": "Электроэнергетика и электротехника",
+    "profile": "Высоковольтные электроэнергетика и электротехника",
+    "course": 4,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "4БЭЭ-ЭиА(зу3и8)АФ",
+    "direction": "Электроэнергетика и электротехника",
+    "profile": "Электропривод и автоматика",
+    "course": 4,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "4БАТПиП(з)АФ",
+    "direction": "Автоматизация технологических процессов и производств",
+    "profile": "Автоматизация технологических процессов промышленных предприятий",
+    "course": 4,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "4М-МЦМ(з)АФ",
+    "direction": "Металлургия",
+    "profile": "Металлургия цветных металлов",
+    "course": 4,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "5БАТПиП(з)АФ",
+    "direction": "Автоматизация технологических процессов и производств",
+    "profile": "Автоматизация технологических процессов промышленных предприятий",
+    "course": 5,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "5М-МЦМ(з)АФ",
+    "direction": "Металлургия",
+    "profile": "Металлургия цветных металлов",
+    "course": 5,
+    "form": "Заочная",
+    "classes": "jNssF6wrCAYRx43"
+  },
+  {
+    "code": "АФ_СЦЛ-СЭКб26о-1",
+    "direction": "Социология",
+    "profile": "Социологическая экспертиза и консалтинг для системообразующих предприятий Арктической зоны РФ",
+    "course": 1,
+    "form": "Очная",
+    "classes": "PowiANjF5yzTdZ2",
+    "exams": "iYZd98Zo6K4T3Jm"
+  },
+  {
+    "code": "АФ_СЦЛ-СЭКб25о-1",
+    "direction": "Социология",
+    "profile": "Социологическая экспертиза и консалтинг для системообразующих предприятий АЗРФ",
+    "course": 2,
+    "form": "Очная",
+    "classes": "PowiANjF5yzTdZ2",
+    "exams": "iYZd98Zo6K4T3Jm"
+  },
+  {
+    "code": "4БСЭиК_АФ",
+    "direction": "Социология",
+    "profile": "Социологическая экспертиза и консалтинг для системообразующих предприятий АЗРФ",
+    "course": 4,
+    "form": "Очная",
+    "classes": "PowiANjF5yzTdZ2",
+    "exams": "iYZd98Zo6K4T3Jm"
+  },
+  {
+    "code": "4БЭН-ЭиУПМСК_АФ",
+    "direction": "Экономика",
+    "profile": "Экономика и управление на предприятии минерально-сырьевого комплекса",
+    "course": 4,
+    "form": "Очная",
+    "classes": "PowiANjF5yzTdZ2",
+    "exams": "iYZd98Zo6K4T3Jm"
+  },
+  {
+    "code": "АФ_ГМУ-РМУб25оз-1",
+    "direction": "Государственное и муниципальное управление",
+    "profile": "Региональное и муниципальное управление",
+    "course": 2,
+    "form": "Очно-заочная",
+    "classes": "swCo22fHKaox6dk"
+  },
+  {
+    "code": "АФ_ГМУ-РМУб24оз-1",
+    "direction": "Государственное и муниципальное управление",
+    "profile": "Региональное и муниципальное управление",
+    "course": 3,
+    "form": "Очно-заочная",
+    "classes": "swCo22fHKaox6dk"
+  },
+  {
+    "code": "4БГМУ-РЕГИМУ(о-з)АФ",
+    "direction": "Государственное и муниципальное управление",
+    "profile": "Региональное и муниципальное управление",
+    "course": 4,
+    "form": "Очно-заочная",
+    "classes": "swCo22fHKaox6dk"
+  },
+  {
+    "code": "5БГМУ-РЕГИМУ(о-з)АФ",
+    "direction": "Государственное и муниципальное управление",
+    "profile": "Региональное и муниципальное управление",
+    "course": 5,
+    "form": "Очно-заочная",
+    "classes": "swCo22fHKaox6dk"
+  }
+]
