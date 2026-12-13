@@ -736,9 +736,12 @@ class Bot:
             schedule = self.day_schedule(day, tables, subgroup, cohort)
             previous, following = adjacent_class_days(day, tables, subgroup, cohort)
             upcoming = following if day == today and not schedule.lessons else None
-            text = day_message(day, schedule, subgroup, source, cohort, upcoming=upcoming, group_name=self.display(cohort.name))
+            text = day_message(day, schedule, subgroup, source, cohort, upcoming=upcoming,
+                               group_name=self.display(cohort.name), now=now)
             rows = adjacent_buttons(previous, following, lambda other: f"date:{other}")
             rows.append([button("📆 Неделя", f"week:{day}")])
+            if cohort == self.profile(chat):
+                rows[-1].append(button("🔔 Изменения", "changes"))
             return page(text, rows)
         except ScheduleError as exc:
             self.analytics_failure = "schedule"
@@ -1033,6 +1036,17 @@ class Bot:
             return self.date_prompt(kind, value, chat, now, admin) or calendar_view(now.date(), cohort)
         if cohort is None:
             return self.directions()
+        if kind == "changes":
+            if value in ("on", "off"):
+                with self.db:
+                    self.notifications.set_changes(chat, value == "on")
+            enabled = self.notifications.changes_enabled(chat)
+            status = "включены" if enabled else "выключены"
+            action = button("🔕 Выключить", "changes:off") if enabled else button("🔔 Включить", "changes:on")
+            return page(f"🔔 Изменения расписания · {status}\n\n"
+                        "При проверке файлов МАУ бот сообщает об изменениях будущих пар твоей группы и подгруппы. "
+                        "Настройка не влияет на заметки и ручные отмены.",
+                        [[action], [button("📅 Сегодня", "today")]])
         if kind == "calendar":
             return self.date_prompt(kind, value, chat, now, admin) or calendar_view(now.date())
         if kind == "credits":
@@ -2189,7 +2203,7 @@ def handle_update(transport, bot, update):
             request_input(transport, bot, chat_id, kind, value, admin, message.get("message_id"))
             return
         known = kind in (ADMIN_ACTIONS | EDIT_ACTIONS | ROLE_ACTIONS | TEACHER_ACTIONS | HOMEWORK_ACTIONS |
-                         {"home", "pushhome", "change", "dir", "pr", "course", "pick", "preview", "enroll",
+                         {"home", "pushhome", "change", "changes", "dir", "pr", "course", "pick", "preview", "enroll",
                           "calendar", "cal", "date", "credits", "subgroups", "sub", "today", "tomorrow", "week", "exams"})
         bot.accepted = known and (kind != "dir" or value in DIRECTIONS) and (kind != "pick" or value in GROUPS)
         replies = bot.action(kind, value, chat_id, now, admin) if bot.accepted else bot.reject("Кнопка устарела. Открой меню заново.")

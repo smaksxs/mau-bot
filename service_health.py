@@ -23,7 +23,54 @@ def health_lines(db, platform):
             + f" · уведомлений {metrics['waiting_notifications']}")
 
 
-def conditions(db, directory, platforms, stamp, started):
+def schedule_issues(db, stamp, started, retries, active):
+    states = {row[0]: row[1:] for row in db.execute(
+        "SELECT share,checked_at,error,missing_groups FROM schedule_source_state")}
+    problems = {}
+    for share, groups in catalog_sources().items():
+        checked, error, missing = states.get(share, (None, None, None))
+        last = datetime.fromisoformat(checked) if checked else None
+        if last and last.tzinfo is None:
+            last = last.replace(tzinfo=MOSCOW)
+        if error in ("coverage_loss", "empty_source"):
+            name = "schedule.coverage"
+        else:
+            name = "schedule.stale"
+            if last and stamp - last.timestamp() <= 135 * 60:
+                continue
+            # A restart must neither announce recovery nor immediately flag
+            # an overdue archive while the first synchronization is running.
+            if name not in active and stamp - started <= (300 if last else 3600):
+                continue
+        affected = groups
+        if error == "coverage_loss" and missing:
+            lost = json.loads(missing)
+            affected = [(g, kind) for g, kind in groups if [kind, g.id] in lost] or groups
+        labels = sorted({f"{g.name} · {g.course} курс · {g.code}" for g, _ in affected})
+        kinds = sorted({"сессия" if kind == "exams" else "занятия" for _, kind in affected})
+        reason = {
+            "coverage_loss": "в новой версии стало меньше занятий или групп",
+            "empty_source": "в архиве нет подходящего расписания",
+            "BadZipFile": "не удалось открыть ZIP-архив",
+            "HTTPError": "сервер источника вернул ошибку HTTP",
+            "TimeoutError": "истекло время ожидания ответа",
+            "URLError": "источник недоступен по сети",
+            "ScheduleError": "архив не прошёл проверку формата или размера",
+        }.get(error)
+        if not reason:
+            reason = ("ошибка загрузки или обработки" if error else
+                      "более 2 ч 15 мин без успешной проверки" if last else "нет подтверждения первой проверки")
+        previous = last.astimezone(MOSCOW).strftime("%d.%m.%Y %H:%M МСК") if last else "нет данных"
+        retry = retries.get(share)
+        next_try = (retry.astimezone(MOSCOW).strftime("около %d.%m %H:%M МСК")
+                    if retry and retry.timestamp() > stamp else "проверка уже запланирована, точное время неизвестно")
+        detail = (f"{', '.join(kinds).capitalize()} · {', '.join(labels)}\nПричина — {reason}\n"
+                  f"Последняя успешная проверка — {previous}\nСледующая попытка — {next_try}")
+        problems.setdefault(name, []).append(detail)
+    return problems
+
+
+def conditions(db, directory, platforms, stamp, started, details=None, retries=None, active=()):
     issues = set()
     for platform in platforms:
         metrics = platform_health(db, platform, stamp)
@@ -47,12 +94,10 @@ def conditions(db, directory, platforms, stamp, started):
             issues.add("backup.external")
     elif stamp - started > 300:
         issues.add("backup.local")
-    if db.execute("SELECT 1 FROM schedule_source_state WHERE error IN ('coverage_loss','empty_source') LIMIT 1").fetchone():
-        issues.add("schedule.coverage")
-    last_checks = dict(db.execute("SELECT share,checked_at FROM schedule_source_state"))
-    if any((stamp - datetime.fromisoformat(last_checks[k]).timestamp() > 14*3600
-            if last_checks.get(k) else stamp-started > 3600) for k in catalog_sources()):
-        issues.add("schedule.stale")
+    problems = schedule_issues(db, stamp, started, retries or {}, active)
+    issues.update(problems)
+    if details is not None:
+        details.update(problems)
     return issues
 
 
@@ -107,7 +152,7 @@ ALERTS = {
     "backup.external": "Выгрузка резервной копии в облако не подтверждена",
     "backup.repair": "Обнаружена ошибка чтения копии, запущена её замена",
     "schedule.coverage": "Расписание неполное. Нужна проверка источника",
-    "schedule.stale": "Расписание давно не обновлялось",
+    "schedule.stale": "Проверка расписания задерживается",
 }
 for platform, title in (("telegram", "Telegram"), ("vk", "ВКонтакте")):
     ALERTS.update({
@@ -117,7 +162,7 @@ for platform, title in (("telegram", "Telegram"), ("vk", "ВКонтакте")):
     })
 
 
-def telegram_alert(token, chat, name, state, stamp):
+def telegram_alert(token, chat, name, state, stamp, details=()):
     if not token or type(chat) is not int or not 0 < chat < (1 << 52):
         raise ValueError("Check monitor configuration")
     status = "🔴 Сбой" if state == "open" else "🟢 Восстановлено"
@@ -129,6 +174,11 @@ def telegram_alert(token, chat, name, state, stamp):
     elif state == "resolved":
         description = "Завершён инцидент — " + description
     text = f"{status} · Расписание МАУ\n{description}\n{when}"
+    for index, detail in enumerate(details):
+        if len((text + detail).encode("utf-16-le")) > 7900:
+            text += f"\nЕщё источников: {len(details) - index}"
+            break
+        text += "\n\n" + detail
     data = json.dumps({"chat_id": chat, "text": text, "protect_content": True}).encode()
     request = Request(f"https://api.telegram.org/bot{token}/sendMessage", data,
                       headers={"Content-Type": "application/json"}, method="POST")
@@ -141,9 +191,9 @@ def telegram_alert(token, chat, name, state, stamp):
             raise OSError("Notification not confirmed")
 
 
-def notify(url, token, chat, name, state, stamp):
+def notify(url, token, chat, name, state, stamp, details=()):
     if token:
-        telegram_alert(token, chat, name, state, stamp)
+        telegram_alert(token, chat, name, state, stamp, details)
     elif url:
         deliver(url, name, state, stamp)
     else:
@@ -168,7 +218,7 @@ def test_notification_once(directory, token, chat):
         print(f"Тест оповещений не подтверждён ({type(exc).__name__})", flush=True)
 
 
-def run_monitor(path, platforms, stop):
+def run_monitor(path, platforms, stop, retries=None):
     started = time()
     try:
         url, token, chat = monitor_route()
@@ -183,13 +233,14 @@ def run_monitor(path, platforms, stop):
             name TEXT PRIMARY KEY, opened REAL NOT NULL, alerted INTEGER NOT NULL DEFAULT 0)""")
         while not stop.is_set():
             now = time()
-            issues = conditions(db, Path(path).parent, platforms, now, started)
+            active = dict(db.execute("SELECT name,alerted FROM monitor_incidents"))
+            details = {}
+            issues = conditions(db, Path(path).parent, platforms, now, started, details, retries, active)
             if heartbeat:
                 try:
                     deliver(heartbeat, "heartbeat", "degraded" if issues else "ok", now)
                 except (OSError, ValueError) as exc:
                     print(f"Контроль доступности: {type(exc).__name__}", flush=True)
-            active = dict(db.execute("SELECT name,alerted FROM monitor_incidents"))
             for name in sorted(issues | active.keys()):
                 try:
                     if name in issues:
@@ -198,10 +249,14 @@ def run_monitor(path, platforms, stop):
                                 db.execute("INSERT OR IGNORE INTO monitor_incidents(name,opened) VALUES(?,?)",
                                            (name,now))
                             print(f"Инцидент {name}", flush=True)
-                        if enabled and not active.get(name):
-                            notify(url, token, chat, name, "open", now)
+                        # Old schedule alerts used 1 and carried no diagnostics.
+                        # Give the first sync time to finish before upgrading one.
+                        upgrade = token and details.get(name) and active.get(name) == 1 and now-started >= 120
+                        if enabled and (not active.get(name) or upgrade):
+                            notify(url, token, chat, name, "open", now, details.get(name, ()))
+                            alerted = 2 if token and details.get(name) else 1
                             with db:
-                                db.execute("UPDATE monitor_incidents SET alerted=1 WHERE name=?", (name,))
+                                db.execute("UPDATE monitor_incidents SET alerted=? WHERE name=?", (alerted, name))
                     else:
                         if active[name] and enabled:
                             notify(url, token, chat, name, "resolved", now)

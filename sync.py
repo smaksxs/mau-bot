@@ -1,6 +1,6 @@
 from collections import Counter, defaultdict
 from contextlib import closing
-from datetime import datetime, time, timedelta
+from datetime import datetime, timedelta
 from hashlib import sha256
 import json
 import sqlite3
@@ -11,9 +11,7 @@ from schedule import Dated, WEEKDAYS, lesson_window
 from schedule import CLASS_EXTENSIONS, MOSCOW, ScheduleError, class_tables, download_archive, exam_events, group_file
 
 RETRY_DELAY = timedelta(hours=1)
-EXAM_CHECK_INTERVAL = timedelta(hours=6)
 EXAM_EXTENSIONS = {".doc", ".docx"}
-DAILY_REFRESH_TIMES = (time(4), time(16, 30))
 
 
 class ScheduleStore:
@@ -74,10 +72,10 @@ class ScheduleStore:
             "SELECT fetched_at, archive FROM schedule_archives WHERE share=?", (share,)
         ).fetchone()
 
-    def save(self, share, period, now, data, *, exam_refresh=False, coverage=None, digest=None):
+    def save(self, share, period, now, data, *, revalidate=False, coverage=None, digest=None, notices=()):
         with self.database:
             current = self.period(share)
-            if current is not None and (current > period or current == period and not exam_refresh):
+            if current is not None and (current > period or current == period and not revalidate):
                 return False
             digest = digest or sha256(data).hexdigest()
             old_digest = self.state(share)[0]
@@ -101,21 +99,16 @@ class ScheduleStore:
                 WHERE excluded.period > schedule_archives.period
                    OR (? AND excluded.period = schedule_archives.period
                          AND excluded.archive <> schedule_archives.archive)
-            """, (share, period, now.isoformat(), data, exam_refresh))
+            """, (share, period, now.isoformat(), data, revalidate))
+            if changed.rowcount and notices:
+                self.database.executemany("""
+                    INSERT INTO notification_outbox(chat,message,schedule_notice,queued_at)
+                    VALUES(?,?,?,unixepoch())""", notices)
             return bool(changed.rowcount)
 
 
 def current_period(now):
-    local = now.astimezone(MOSCOW)
-    day = local.date()
-    if local.time() < DAILY_REFRESH_TIMES[0]:
-        day -= timedelta(days=1)
-        slot = DAILY_REFRESH_TIMES[-1]
-    else:
-        slot = max(slot for slot in DAILY_REFRESH_TIMES if slot <= local.time())
-    cutoff = datetime.combine(day, slot, tzinfo=MOSCOW)
-    # The timestamp sorts after a legacy weekly key for the same date.
-    return cutoff.isoformat()
+    return now.astimezone(MOSCOW).replace(minute=0, second=0, microsecond=0).isoformat()
 
 
 def catalog_sources():
@@ -196,7 +189,7 @@ def validate_archive(data, entries):
     return coverage
 
 
-def refresh_due(store, now, sources, retry_after, exam_checks, stop=None):
+def refresh_due(store, now, sources, retry_after, stop=None):
     period = current_period(now)
     for share, groups in sources.items():
         if stop is not None and stop.is_set():
@@ -205,9 +198,10 @@ def refresh_due(store, now, sources, retry_after, exam_checks, stop=None):
             continue
         try:
             previous = store.period(share)
-            is_exam_source = any(kind == "exams" for _, kind in groups)
-            refresh_exams = is_exam_source and now >= exam_checks.get(share, now)
-            if previous is not None and previous >= period and not refresh_exams:
+            # A legacy archive can already carry this period without a successful
+            # check recorded in schedule_source_state. Revalidate it once.
+            recheck = previous == period and not store.state(share)[2]
+            if previous is not None and previous >= period and not recheck:
                 continue
             data = download_archive(share)
             digest = sha256(data).hexdigest()
@@ -220,8 +214,8 @@ def refresh_due(store, now, sources, retry_after, exam_checks, stop=None):
                 coverage = validate_archive(data, groups)
                 if previous is None:
                     if not coverage:
-                        store.failure(share, now, "empty_source")
                         retry_after[share] = now + RETRY_DELAY
+                        store.failure(share, now, "empty_source")
                         continue
                     old = {(kind, group.id) for group, kind in groups}
                     snapshot = DATA / "sources" / f"{share}.zip"
@@ -230,17 +224,21 @@ def refresh_due(store, now, sources, retry_after, exam_checks, stop=None):
                 elif not detailed and (old or raw_coverage is None):
                     old = validate_archive(store.read(share)[1], groups)
                 if not coverage and not old and approved != digest:
-                    store.failure(share, now, "empty_source")
                     retry_after[share] = now + RETRY_DELAY
+                    store.failure(share, now, "empty_source")
                     continue
                 missing = reduced(old, coverage)
                 if missing and approved != digest:
-                    store.failure(share, now, "coverage_loss", digest, missing)
                     retry_after[share] = now + RETRY_DELAY
+                    store.failure(share, now, "coverage_loss", digest, missing)
                     print(f"МАУ: уменьшилось покрытие источника, групп: {len(missing)}", flush=True)
                     continue
-            changed = store.save(share, period, now, data, exam_refresh=refresh_exams,
-                                 coverage=coverage, digest=digest)
+            notices = ()
+            if previous is not None and old_digest and digest != old_digest and any(k == "classes" for _, k in groups):
+                from notifications import schedule_notices
+                notices = schedule_notices(store.database, groups, store.read(share)[1], data, now)
+            changed = store.save(share, period, now, data, revalidate=recheck,
+                                 coverage=coverage, digest=digest, notices=notices)
         except Exception as exc:
             # A damaged file or failed download must leave the previous SQLite row intact.
             retry_after[share] = now + RETRY_DELAY
@@ -248,16 +246,14 @@ def refresh_due(store, now, sources, retry_after, exam_checks, stop=None):
             print(f"МАУ: источник не обновился, повтор через час ({type(exc).__name__}).", flush=True)
         else:
             retry_after.pop(share, None)
-            if is_exam_source:
-                exam_checks[share] = now + EXAM_CHECK_INTERVAL
             if changed:
                 print(f"МАУ: обновлено содержимое источника за {period[:10]}.", flush=True)
 
 
-def run_sync(database_path, teacher_index=None, stop=None):
+def run_sync(database_path, teacher_index=None, stop=None, retry_after=None):
     sources = catalog_sources()
-    retry_after = {}
-    exam_checks = {}
+    if retry_after is None:
+        retry_after = {}
     with closing(sqlite3.connect(database_path, timeout=10)) as database:
         store = ScheduleStore(database)
         from schedule import Mau
@@ -266,7 +262,7 @@ def run_sync(database_path, teacher_index=None, stop=None):
         teachers = TeacherSchedule(Mau(store), teacher_index)
         teachers.refresh()
         while stop is None or not stop.is_set():
-            refresh_due(store, datetime.now(MOSCOW), sources, retry_after, exam_checks, stop)
+            refresh_due(store, datetime.now(MOSCOW), sources, retry_after, stop)
             if stop is not None and stop.is_set():
                 return
             teachers.refresh()

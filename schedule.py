@@ -881,11 +881,29 @@ def day_block(heading, schedule, *, show_windows=False, show_notes=True):
     return join_schedule_text(lines)
 
 
-def day_message(day, schedule, subgroup, source=None, group=DEFAULT, *, upcoming=None, group_name=None):
+def day_progress(schedule, now):
+    # Parallel entries for the same pair count once. Never infer an unknown end.
+    ends = {}
+    for lesson in schedule.lessons:
+        if not schedule.edits.get(lesson.key, LessonEdit()).cancelled:
+            ends.setdefault(lesson.slot, []).append(lesson.end)
+    if not ends or any(None in values for values in ends.values()):
+        return ""
+    local = now.astimezone(MOSCOW)
+    minute = local.hour * 60 + local.minute
+    done = sum(max(values) <= minute for values in ends.values())
+    total = len(ends)
+    filled = 10 * done // total
+    return f"{'▰' * filled}{'▱' * (10-filled)} {100*done//total}% · {done}/{total}"
+
+
+def day_message(day, schedule, subgroup, source=None, group=DEFAULT, *, upcoming=None, group_name=None, now=None):
     parity = "нечётная" if day.isocalendar().week % 2 else "чётная"
     scope = f"подгруппа {subgroup} · " if subgroup is not None else ""
     heading = join_schedule_text((section_heading(f"📅 {date_label(day)}"), SCHEDULE_DIVIDER,
                                   f"{group_name or group.name} · {group.course} курс · {scope}{parity} неделя"), "\n")
+    if now and day == now.astimezone(MOSCOW).date() and (progress := day_progress(schedule, now)):
+        heading = join_schedule_text((heading, schedule_bold(progress)), "\n")
     text = day_block(heading, schedule, show_windows=True, show_notes=False)
     footer = []
     if upcoming:

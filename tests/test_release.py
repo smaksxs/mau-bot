@@ -24,7 +24,7 @@ from catalog import Group, DEFAULT
 from editor import Target
 from notifications import Notifications
 from runtime import initialize, connect, save_poll, drain_inbox, deliver_notifications
-from schedule import Lesson, Mau, WORD_NS, class_tables, exam_events
+from schedule import Dated, Lesson, Mau, WORD_NS, class_tables, exam_events
 from sync import MOSCOW, ScheduleStore, refresh_due, current_period
 from teacher_schedule import TeacherSchedule, TeacherIndex
 from source_review import approve, pending
@@ -71,6 +71,122 @@ class Release(TestCase):
         self.bot = Bot(Mau(self.store), self.db)
         self.api = Mock(platform="telegram")
 
+    def test_compact_progress_today_only(self):
+        from schedule import Day, LessonEdit, day_message
+        now = self.now.replace(hour=12, minute=20)
+        lessons = [Lesson(i, start, end, str(i), "", "") for i, start, end in
+                   [(2, 645, 740), (3, 750, 845), (5, 980, 1075)]]
+        sample = Day(lessons, [], edits={lessons[1].key: LessonEdit(cancelled=True)})
+        def display(stamp, offset=0):
+            return day_message(now.date()+timedelta(days=offset), sample, 2, now=stamp)
+        self.assertIn("▰▰▰▰▰▱▱▱▱▱ 50% · 1/2", display(now))
+        self.assertIn("0% · 0/2", display(now-timedelta(minutes=1)))
+        self.assertIn("100% · 2/2", display(now.replace(hour=18)))
+        self.assertNotIn("%", display(now, 1))
+        self.assertNotIn("%", display(now, -1))
+        sample.lessons = [lessons[1]]
+        self.assertNotIn("%", display(now))
+        sample.lessons = [Lesson(1, 540, None, "Тест", "", "")]
+        self.assertNotIn("%", display(now))
+
+    def test_archive_changes_delivery_and_dedup(self):
+        from platforms import VK_BASE
+        instant = self.now.replace(minute=0, second=0, microsecond=0)
+        day = instant.date()+timedelta(days=2)
+        entries = {"fixture": [(DEFAULT, "classes")]}
+        users = [10, 11, 12, 13, VK_BASE+10]
+        with self.db:
+            self.db.executemany("INSERT INTO profiles VALUES(?, ?)", [(chat, DEFAULT.id) for chat in users])
+            self.bot.notifications.set_changes(12, False)
+            self.bot.set_subgroup(11, DEFAULT, 2)
+        def tables(data, *args):
+            item = Lesson(1, 540, 635, "Анализ", "101" if data == b"a" else "202", "Тест")
+            return [Dated({day: [item]})]
+        def filtered(d, ts, sub, group):
+            from schedule import Day
+            return Day(ts[0].days[d] if sub == 1 else [], [])
+        coverage = {("classes", DEFAULT.id), ("classes@fixture=1", DEFAULT.id)}
+        with patch("sync.download_archive", side_effect=[b"a", b"b", b"b"]), \
+                patch("sync.validate_archive", return_value=coverage), \
+                patch("notifications.group_file", side_effect=lambda raw, *_: ("demo.xls", raw)), \
+                patch("notifications.class_tables", side_effect=tables), \
+                patch("notifications.tables_have_subgroups", return_value=True), \
+                patch("notifications.classes_for", side_effect=filtered):
+            for i in range(3):
+                refresh_due(self.store, instant + timedelta(hours=i), entries, {})
+                self.assertIsNone(self.store.state("fixture")[3])
+                self.assertEqual(self.db.execute("SELECT COUNT(*) FROM notification_outbox").fetchone()[0],
+                                 0 if i == 0 else 3)
+        with self.db:
+            self.bot.set_subgroup(13, DEFAULT, 2)
+        for platform, target in (("telegram", 10), ("vk", VK_BASE+10)):
+            api = Mock(platform=platform)
+            deliver_notifications(api, self.bot.notifications)
+            api.call.assert_called_once()
+            sent = api.call.call_args.kwargs
+            self.assertEqual(sent["chat_id"], target)
+            self.assertIn("101", sent["text"])
+            self.assertIn("202", sent["text"])
+            self.assertEqual(sent["reply_markup"]["inline_keyboard"][0][0]["callback_data"], f"date:{day}")
+        self.bot.action("changes", "off", 10, self.now, False)
+        self.assertFalse(self.bot.notifications.changes_enabled(10))
+        self.bot.action("changes", "on", 10, self.now, False)
+        self.assertTrue(self.bot.notifications.changes_enabled(10))
+
+    def test_real_workbook_changes_require_approval_for_removal(self):
+        def pack(rooms):
+            book = Workbook()
+            book.active.append(["Дата", "Время", DEFAULT.code])
+            book.active.append(["", "", ""])
+            day = self.now.date() + timedelta(days=7)
+            for i, room in enumerate(rooms):
+                book.active.append([day.strftime("%d.%m.%Y") if not i else "", f"{10+i*2}:00",
+                                    f"Тест {i}", room, "Пример А. Б."])
+            buf = BytesIO()
+            book.save(buf)
+            return archive(DEFAULT.code+".xlsx", buf.getvalue())
+
+        with self.db:
+            self.db.execute("INSERT INTO profiles VALUES(10, ?)", (DEFAULT.id,))
+        first, second, partial = pack(["101", "102"]), pack(["201", "202"]), pack(["201"])
+        entries = {"fixture": [(DEFAULT, "classes")]}
+        with patch("sync.download_archive", side_effect=[first, second, partial, partial]):
+            for hour in range(3):
+                refresh_due(self.store, self.now + timedelta(hours=hour), entries, {})
+            self.assertEqual(self.store.state("fixture")[3], "coverage_loss")
+            rows = self.db.execute("SELECT message FROM notification_outbox").fetchall()
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0][0].count("Стало:"), 2)
+            source, digest, *_ = next(pending(self.db))
+            self.assertTrue(approve(self.db, source, digest))
+            refresh_due(self.store, self.now + timedelta(hours=3), entries, {})
+            self.assertEqual(self.db.execute("SELECT count(*) FROM notification_outbox").fetchone()[0], 2)
+
+    def test_notification_upgrade_preserves_queue(self):
+        with self.db:
+            self.db.execute("ALTER TABLE notification_outbox DROP COLUMN schedule_notice")
+            self.bot.notifications.enqueue_message(10, "Сообщение")
+        for _ in range(2):
+            initialize(self.path)
+        self.assertEqual(self.db.execute("SELECT message,schedule_notice FROM notification_outbox").fetchall(),
+                         [("Сообщение", None)])
+
+    def test_future_changes(self):
+        from notifications import future_lessons, differences
+        now = self.now.replace(hour=12, minute=0)
+        day = now.date()
+        def snapshot(lessons):
+            return future_lessons([Dated(lessons)], DEFAULT, None, now)
+        past = Lesson(1, 540, 635, "Прошедшая", "", "")
+        lesson = Lesson(3, 770, 865, "Анализ", "101", "")
+        old = snapshot({day: [past, lesson]})
+        self.assertFalse(differences(old, snapshot({day: [Lesson(3, 770, 865, " АНА ЛИЗ ", "101", "")]})))
+        edits = differences(old, snapshot({day+timedelta(days=1): [lesson]}))
+        self.assertEqual(len(edits), 1)
+        self.assertIn("Перенос", edits[0][2])
+        self.assertIn("Убрано", differences(old, {})[0][2])
+        self.assertIn("Добавлена", differences({}, old)[0][2])
+
     def test_formats_and_year_rollover(self):
         group = Group("TEST", "Test", "", 1, "Очная", "demo")
         old = class_tables(Path(__file__).with_name("sample.xls").read_bytes(), group, "sample.xls")
@@ -108,11 +224,11 @@ class Release(TestCase):
         entries = {"demo": [(DEFAULT, "exams"), (other, "exams")]}
         with patch("sync.download_archive", return_value=b"incomplete"), patch(
                 "sync.validate_archive", return_value={("exams", DEFAULT.id)}):
-            refresh_due(self.store, self.now, entries, {}, {})
+            refresh_due(self.store, self.now, entries, {})
         self.assertEqual(self.store.state("demo")[3], "coverage_loss")
         self.assertIsNone(self.store.read("demo"))
         with patch("sync.download_archive", return_value=b"not a zip"):
-            refresh_due(self.store, self.now, entries, {}, {})
+            refresh_due(self.store, self.now, entries, {})
         self.assertIsNone(self.store.read("demo"))
 
     def test_monitor_probe_is_private_and_once(self):
@@ -222,6 +338,71 @@ class Release(TestCase):
         self.assertEqual([x.args[3] for x in send.call_args_list], ["open", "resolved"])
         self.assertEqual([x.args[2] for x in ping.call_args_list], ["degraded", "degraded", "ok"])
 
+    def test_recheck_legacy_period_after_restart(self):
+        from service_health import schedule_issues
+        now = self.now
+        entries = {"demo": [(DEFAULT, "classes")]}
+        period = current_period(now)
+        self.store.save("demo", period, now, b"saved")
+        with self.db:
+            self.db.execute("DELETE FROM schedule_source_state WHERE share='demo'")
+        stamp = now.timestamp()
+        with patch("service_health.catalog_sources", return_value=entries), \
+                patch("sync.download_archive", return_value=b"saved") as fetch, \
+                patch("sync.validate_archive", return_value={("classes", DEFAULT.id)}):
+            self.assertFalse(schedule_issues(self.db, stamp, stamp, {}, {}))
+            self.assertIn("schedule.stale", schedule_issues(self.db, stamp, stamp, {}, {"schedule.stale": 1}))
+            for _ in range(2):
+                refresh_due(self.store, now, entries, {})
+            fetch.assert_called_once()
+            self.assertEqual(self.store.state("demo")[2], now.isoformat())
+            self.assertFalse(schedule_issues(self.db, stamp+3601, stamp, {}, {}))
+
+    def test_existing_schedule_incident_gets_details_once(self):
+        import service_health as health
+        stop = Event()
+        with self.db:
+            self.db.execute("CREATE TABLE monitor_incidents(name TEXT PRIMARY KEY, opened REAL, alerted INTEGER)")
+            self.db.execute("INSERT INTO monitor_incidents VALUES('schedule.stale', 1, 1)")
+        def tick(db, directory, platforms, stamp, started, details, retries, active):
+            if stamp >= 300:
+                stop.set()
+                return set()
+            details["schedule.stale"] = ["Подробности"]
+            return {"schedule.stale"}
+        with patch.object(health, "monitor_route", return_value=(None, "fixture", 12345)), \
+                patch.object(health, "time", side_effect=[0, 0, 120, 180, 300]), \
+                patch.object(health, "conditions", side_effect=tick), patch.object(stop, "wait"), \
+                patch.object(health, "telegram_alert") as send, patch.object(health, "deliver"):
+            run_monitor(self.path, ["telegram"], stop)
+        self.assertEqual([call.args[3] for call in send.call_args_list], ["open", "resolved"])
+        self.assertEqual(send.call_args_list[0].args[5], ["Подробности"])
+
+    def test_schedule_alert_context_and_recovery(self):
+        import service_health as health
+        now = self.now
+        last = now - timedelta(hours=15)
+        entries = {"private_share": [(DEFAULT, "classes")]}
+        self.store.save("private_share", current_period(last), last, b"saved")
+        retry = {}
+        stamp = now.timestamp()
+        with patch("service_health.catalog_sources", return_value=entries), \
+                patch("sync.download_archive", side_effect=TimeoutError("secret URL")):
+            refresh_due(self.store, now, entries, retry)
+            self.assertFalse(health.schedule_issues(self.db, stamp, stamp, retry, {}))
+            issues = health.schedule_issues(self.db, stamp, stamp-1000, retry, {})
+            detail = issues["schedule.stale"][0]
+            for value in (DEFAULT.name, DEFAULT.code, f"{DEFAULT.course} курс", "истекло время",
+                          last.strftime("%d.%m.%Y %H:%M"), (now+timedelta(hours=1)).strftime("%d.%m %H:%M")):
+                self.assertIn(value, detail)
+            self.assertNotIn("secret", detail)
+            self.assertNotIn("private_share", detail)
+            self.assertEqual(self.store.read("private_share")[1], b"saved")
+            self.store.failure("private_share", now, "coverage_loss", "digest", [("classes", DEFAULT.id)])
+            self.assertEqual(set(health.schedule_issues(self.db, stamp, stamp-1000, retry, {})), {"schedule.coverage"})
+            self.store.save("private_share", current_period(now), now, b"saved")
+            self.assertFalse(health.schedule_issues(self.db, stamp, stamp-1000, retry, {}))
+
     def test_free_day_keeps_two_dates_in_one_row(self):
         from schedule import Day
         now = datetime(2026, 12, 13, tzinfo=MOSCOW)
@@ -300,7 +481,7 @@ class Release(TestCase):
         with patch("sync.download_archive", side_effect=[archive("readme.txt", "empty"), full,
                                                          OSError(), partial]):
             for i in range(4):
-                refresh_due(self.store, self.now + timedelta(days=i), entries, {}, {})
+                refresh_due(self.store, self.now + timedelta(days=i), entries, {})
                 if not i:
                     self.assertIsNone(self.store.read("demo"))
                 else:
@@ -321,6 +502,21 @@ class Release(TestCase):
         self.assertEqual(prior.read_bytes(), saved)
         self.assertFalse(marker.exists())
 
+    def test_hourly_classes_and_exams(self):
+        start = datetime(2026, 12, 31, 23, 59, tzinfo=MOSCOW)
+        midnight = start + timedelta(minutes=1)
+        self.assertEqual(current_period(midnight), "2027-01-01T00:00:00+03:00")
+        self.assertEqual(len({current_period(midnight + timedelta(hours=i)) for i in range(24)}), 24)
+        for kind in ("classes", "exams"):
+            entries = {kind: [(DEFAULT, kind)]}
+            with patch("sync.download_archive", return_value=b"same") as fetch, patch(
+                    "sync.validate_archive", return_value={(kind, DEFAULT.id)}):
+                for moment in (start, midnight, midnight + timedelta(minutes=59)):
+                    refresh_due(self.store, moment, entries, {})
+                self.assertEqual(fetch.call_count, 2)
+                self.assertEqual(self.store.state(kind)[2], midnight.isoformat())
+                self.assertEqual(self.store.revision(kind), start.isoformat())
+
     def test_source_disappearance_and_revision(self):
         now = self.now.replace(hour=4, minute=0)
         self.assertIn("T04:00", current_period(now))
@@ -328,7 +524,7 @@ class Release(TestCase):
         with patch("sync.download_archive", side_effect=[b"old", b"old", b"empty"]), \
                 patch("sync.validate_archive", side_effect=[{("exams", DEFAULT.id), ("exams@fixture=1", DEFAULT.id)}, set()]) as validate:
             for i in range(3):
-                refresh_due(self.store, now + timedelta(days=i), entries, {}, {})
+                refresh_due(self.store, now + timedelta(days=i), entries, {})
             self.assertEqual(validate.call_count, 2)
         self.assertEqual(self.store.read("demo"), (now.isoformat(), b"old"))
         self.assertEqual(self.store.state("demo")[3], "coverage_loss")
@@ -337,7 +533,7 @@ class Release(TestCase):
         self.assertFalse(approve(self.db, source, "stale"))
         self.assertTrue(approve(self.db, source, digest))
         with patch("sync.download_archive", return_value=b"empty"), patch("sync.validate_archive", return_value=set()):
-            refresh_due(self.store, now + timedelta(days=3), entries, {}, {})
+            refresh_due(self.store, now + timedelta(days=3), entries, {})
         self.assertEqual(self.store.read("demo")[1], b"empty")
         self.assertFalse(approve(self.db, source, digest))
 

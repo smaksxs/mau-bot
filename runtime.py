@@ -2,7 +2,7 @@
 
 from collections import Counter
 from contextlib import closing, contextmanager
-from datetime import datetime
+from datetime import date, datetime
 import json
 import os
 import re
@@ -16,7 +16,8 @@ from access_policy import delivery_scope, queued_access_allowed
 from analytics import Analytics, JOURNAL_SCHEMA, feature_id, journal, request_id
 from backup import (backup_before_platform_migration, backup_before_activity_migration,
                     backup_before_migration, backup_if_due, run_backups)
-from bot import COMMANDS, Bot, clear_group_commands, handle_update, menu_markup, send_personal_message, send_replies
+from bot import (COMMANDS, Bot, button, clear_group_commands, handle_update, menu_markup, send_personal_message,
+                 send_replies, short_day)
 from catalog import DATA
 from dialogs import Dialogs
 from platform_control import flag
@@ -550,7 +551,7 @@ def poll_worker(path, platform, teacher_index=None, analytics=None, stop=None):
 
 def deliver_notifications(api, queue, stop=None):
     db = queue.database
-    for key, chat, body, entities, attempts, queued_at, in_flight in queue.ready(time(), api.platform, for_delivery=True):
+    for key, chat, body, entities, attempts, queued_at, in_flight, notice in queue.ready(time(), api.platform, for_delivery=True):
         if stop is not None and stop.is_set():
             break
         if in_flight:
@@ -560,12 +561,22 @@ def deliver_notifications(api, queue, stop=None):
         else:
             opts = {"random_id": -(1 + key % 2147483646)} if api.platform == "vk" else {"retry": False}
             try:
+                keyboard = menu_markup()
+                if notice:
+                    dates = queue.notice_dates(chat, notice)
+                    if not dates:
+                        queue.remove(key)
+                        continue
+                    keyboard["inline_keyboard"][:0] = [
+                        [button("📅 " + short_day(date.fromisoformat(day)), "date:" + day) for day in dates],
+                        [button("🔔 Изменения", "changes")],
+                    ]
                 if entities:
                     opts["entities"] = json.loads(entities)
                 if api.platform == "telegram":
                     with db:
                         db.execute("UPDATE notification_outbox SET in_flight=1 WHERE id=?", (key,))
-                api.call("sendMessage", chat_id=chat, text=body, reply_markup=menu_markup(),
+                api.call("sendMessage", chat_id=chat, text=body, reply_markup=keyboard,
                          link_preview_options={"is_disabled": True}, **opts)
                 state, reason = ("recovered" if attempts else "success"), None
             except TransportError as error:
@@ -645,6 +656,10 @@ def run():
             "ready_at" in {row[1] for row in db.execute("PRAGMA table_info(ui_delivery)")})
         if queue_backup:
             print(f"Копия перед миграцией очереди: {queue_backup.name}", flush=True)
+        change_backup = backup_before_migration(path, "schedule-notices", lambda db:
+            "schedule_notice" in {row[1] for row in db.execute("PRAGMA table_info(notification_outbox)")})
+        if change_backup:
+            print("Проверена копия перед обновлением уведомлений", flush=True)
         initialize(path)
         stop = Event()
         analytics = Analytics(path)
@@ -652,8 +667,9 @@ def run():
         signal.signal(signal.SIGINT, lambda *_: stop.set())
         teacher_index = TeacherIndex()
         from service_health import run_monitor
-        tasks = [("monitor", run_monitor, (path, enabled, stop)), ("backup", run_backups, (path, stop)),
-                 ("schedule", run_sync, (path, teacher_index, stop))]
+        retry_after = {}
+        tasks = [("monitor", run_monitor, (path, enabled, stop, retry_after)), ("backup", run_backups, (path, stop)),
+                 ("schedule", run_sync, (path, teacher_index, stop, retry_after))]
         for platform in enabled:
             tasks.extend(
                 [
@@ -666,7 +682,7 @@ def run():
             worker = Thread(target=supervise, args=(name, target, args, stop), name=name, daemon=True)
             worker.start()
             workers.append(worker)
-        print("Платформы: " + ", ".join(enabled) + ". Планировщик: 04:00, 16:30 МСК.", flush=True)
+        print("Платформы: " + ", ".join(enabled) + ". Планировщик: каждый час в :00 МСК.", flush=True)
         stop.wait()
         for worker in workers:
             worker.join(timeout=10)
